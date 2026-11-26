@@ -69,7 +69,7 @@
 
     <!-- TAB 1: GEOMETRY -->
     <div class="tab-body active" id="tab-geo">
-      <div id="example-note" class="order-note" hidden>Учебный заказ. В ТК заданы A = 700, B = 880, B1 = 300 и два фальца B2 по 120 мм. B4 рассчитывается автоматически. Для тренировки включите S3 и задайте сдвиг +120 мм, затем откройте «Проверка».</div>
+      <div id="example-note" class="order-note" hidden>Учебный заказ. В ТК заданы A = 700, B = 880, B1 = 300 и два фальца B2 по 120 мм. B4 рассчитывается автоматически. Для тренировки задайте B = 830 мм и откройте «Проверка». Верните B = 880 мм, чтобы устранить ошибку.</div>
       <div class="card">
         <div class="card-hdr"><span>Габариты полотна и рукава</span><span class="card-tag">мм</span></div>
         <div class="grid-2">
@@ -186,15 +186,12 @@
       </div>
 
       <div class="card">
-        <div class="card-hdr"><span>Продольные сварные швы</span><span class="card-tag">центр шва</span></div>
-        <div class="grid-3 mb-6">
-          <label class="chk-row"><input type="checkbox" id="in-S1" checked /> S1</label>
-          <label class="chk-row"><input type="checkbox" id="in-S2" /> S2</label>
-          <label class="chk-row"><input type="checkbox" id="in-S3" /> S3</label>
-        </div>
-        <div class="grid-2">
-          <div class="field"><label for="in-S2off">Сдвиг S2 от S1</label><input type="text" inputmode="decimal" id="in-S2off" step="1" /></div>
-          <div class="field"><label for="in-S3off">Сдвиг S3 (0 = край B4)</label><input type="text" inputmode="decimal" id="in-S3off" step="1" /></div>
+        <div class="card-hdr"><span>Продольные сварные швы</span><span class="card-tag">центры от T1</span></div>
+        <p class="seam-note" id="seam-pitch-note"></p>
+        <div class="grid-3 seam-centers" aria-label="Швы от кромки T1">
+          <label class="chk-row"><input type="checkbox" id="in-S3" checked aria-label="Учитывать шов S3" /> S3 <output id="seam-S3"></output></label>
+          <label class="chk-row"><input type="checkbox" id="in-S2" checked aria-label="Учитывать шов S2" /> S2 <output id="seam-S2"></output></label>
+          <label class="chk-row"><input type="checkbox" id="in-S1" checked aria-label="Учитывать шов S1" /> S1 <output id="seam-S1"></output></label>
         </div>
       </div>
 

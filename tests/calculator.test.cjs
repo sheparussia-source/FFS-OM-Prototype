@@ -14,15 +14,22 @@ test('validate complete locale numbers', () => {
   for (const raw of ['850/900', '750,5,9', '45x', '1 2']) assert.ok(Number.isNaN(F.parseLocaleNumber(raw)));
 });
 
-test('the active seams define the channel independently of the flap overlap', () => {
-  const s = order({ B: 940, S3: true, S3off: 10, embOn: true, E: [875], embW: 15 });
+test('longitudinal seams follow the fixed welding bar pitch from T1', () => {
+  const g = F.getGeom(order({ S2off: 120, S3off: -230 }));
+  assert.deepEqual([g.seamS3, g.seamS2, g.seamS1], [778, 813, 848]);
+  const resized = F.getGeom(order({ B1: 310, B: 930 }));
+  assert.deepEqual([resized.seamS3, resized.seamS2, resized.seamS1], [798, 833, 868]);
+});
+
+test('the active seams define a 70 mm channel independently of the flap overlap', () => {
+  const s = order({ B: 940, embOn: true, E: [875], embW: 15 });
   const g = F.getGeom(s);
   assert.equal(g.backOverlap, 60);
-  assert.deepEqual(g.channel, { left: 848, right: 858, width: 10 });
+  assert.deepEqual(g.channel, { left: 778, right: 848, width: 70 });
   assert.ok(!F.analyzeEmbossingAndPerf(s).some(r => r.label.includes('Канал')));
-  assert.equal(F.getGeom({ ...s, S3off: -10 }).channel.left, 838);
+  assert.ok(F.analyzeEmbossingAndPerf({ ...s, E: [793, null, null, null, null] }).some(r => r.label.includes('Канал')));
   assert.equal(F.getGeom({ ...s, S3: false }).channel, null);
-  const invalid = F.getGeom({ ...s, S3off: 120, S2: true, S2off: 150 });
+  const invalid = F.getGeom(order({ B: 800 }));
   assert.equal(invalid.seamErrors.length, 2);
   assert.equal(invalid.channel, null);
 });
@@ -68,6 +75,8 @@ test('60,000 reproducible orders retain balance, effective height and finite pro
       topSeal: size(0, 150), botSeal: size(0, 150), deadZone: size(0, 100) });
     const fixed = s.B3 + (t1InB3 ? 0 : T1) + 2 * s.B2 + s.B1 + s.T2;
     const g = F.getGeom(s);
+    assert.ok(g.seamS3 < g.seamS2 && g.seamS2 < g.seamS1);
+    assert.ok(Math.abs(g.seamS1 - g.seamS2 - 35) < 1e-7 && Math.abs(g.seamS2 - g.seamS3 - 35) < 1e-7);
     if (s.autoB || s.autoB4) assert.ok(Math.abs(s.B - fixed - s.B4) < 1e-7);
     assert.ok(Math.abs(F.getTransverseGeom(s).effA - Math.max(0, s.A - s.topSeal - s.botSeal - 2 * s.deadZone)) < 1e-7);
     for (const fold of [0, 0.24, 0.34, 0.5, 0.75, 1]) {

@@ -795,3 +795,7 @@ button.check-item:hover, button.check-item:focus-visible { background: #eff6ff; 
   #print-sheet th, #print-sheet td { padding: 0.7mm 1.5mm; border: 1px solid #ddd; text-align: left; overflow-wrap: anywhere; }
   #print-sheet th { width: 29%; }
 }
+
+.seam-note { margin: 0 0 7px; line-height: 1.45; color: #475569; }
+.seam-centers output { margin-top: 2px; font: 600 10px var(--mono); color: #475569; white-space: nowrap; }
+.seam-centers .chk-row { flex-wrap: wrap; gap: 4px; }

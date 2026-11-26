@@ -82,7 +82,7 @@
         oxRight = ox + spanB * scale;
       }
     } else {
-      const padL = 46, padR = 78, padT = 56, padB = 104;
+      const padL = 46, padR = 78, padT = 66, padB = 104;
       const filmB = Math.max(S.B, g.sumB, 1);
       const effB = Math.max(filmB, 100);
       const effA = Math.max(S.A, 100);
@@ -469,9 +469,26 @@
       ctx2d.textAlign = 'center';
       ctx2d.fillText(sm.k, sx, labelY);
       ctx2d.restore();
-      if (sm.k !== 'S1') {
-        hitZones.push({ type: 'seam', key: sm.k, x: sx - 6, y: oy - 16, w: 12, h: webH + 20 });
-      }
+    });
+
+    const pitchText = String(FFS.LONGITUDINAL_SEAM_PITCH);
+    const compactPitch = scale * FFS.LONGITUDINAL_SEAM_PITCH < 22;
+    [[S.S3 && S.S2, g.seamS3, g.seamS2], [S.S2 && S.S1, g.seamS2, g.seamS1]].forEach(([visible, a, b], i) => {
+      if (!visible || a < 0 || b > S.B) return;
+      const x1 = x2p(a), x2 = x2p(b);
+      const y = oy - 35 - (compactPitch ? 15 * i : 0);
+      ctx2d.save();
+      ctx2d.strokeStyle = ctx2d.fillStyle = '#475569';
+      ctx2d.lineWidth = 1;
+      ctx2d.beginPath();
+      ctx2d.moveTo(x1, y - 3); ctx2d.lineTo(x1, y + 3);
+      ctx2d.moveTo(x2, y - 3); ctx2d.lineTo(x2, y + 3);
+      ctx2d.moveTo(x1, y); ctx2d.lineTo(x2, y);
+      ctx2d.stroke();
+      ctx2d.font = '700 9px monospace';
+      ctx2d.textAlign = 'center';
+      ctx2d.fillText(pitchText, (x1 + x2) / 2, y - 4);
+      ctx2d.restore();
     });
 
     const highlight = (left, right) => {
@@ -709,7 +726,7 @@
           const h = hitTest2D(mx, my);
           if (!h) canvas2d.style.cursor = 'grab';
           else if (h.type === 'dim' || h.type === 'dimArr') canvas2d.style.cursor = 'pointer';
-          else if (['bound', 'E', 'P', 'seam'].includes(h.type)) canvas2d.style.cursor = 'ew-resize';
+          else if (['bound', 'E', 'P'].includes(h.type)) canvas2d.style.cursor = 'ew-resize';
           else canvas2d.style.cursor = 'move';
         }
         return;
@@ -766,11 +783,6 @@
       } else if (h.type === 'P') {
         S.P[h.idx] = clamp(o.P[h.idx] + dxMm, 0, S.B);
         tipText = `P${h.idx + 1} = ${S.P[h.idx]} мм`;
-      } else if (h.type === 'seam') {
-        const k = h.key + 'off';
-        const base = h.key === 'S3' && o.S3off === 0 ? FFS.getGeom(o).seamS3 - FFS.getGeom(o).seamS1 : o[k];
-        S[k] = dxMm === 0 ? o[k] : base + dxMm;
-        tipText = `${h.key} сдвиг = ${S[k]} мм`;
       } else if (h.type === 'pm') {
         S.pmX = clamp(o.pmX + dxMm, 0, Math.max(0, S.B - S.pmW));
         S.pmY = clamp(o.pmY + dyMm, 0, Math.max(0, S.A - S.pmH));

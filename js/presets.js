@@ -80,7 +80,7 @@
   FFS.DEFAULT_STATE = {
     A: 700, B: 880, autoB: false, autoB4: true, B1: 300, B2: 120, B2tolM: -6, B2tolP: 6,
     B3: 150, B4: 150, T1: 8, T2: 32, t1InB3: false,
-    S1: true, S2: false, S3: false, S2off: 12, S3off: 0,
+    S1: true, S2: true, S3: true,
     symMode: 'face_back', symMargin: 15, showZones: true, mirror2d: false,
     embOn: false, embW: 62, embAlign: 'left', E: [null, null, null, null, null],
     perfOn: false, perfAllowGusset: false, perfW: 25, perfAlign: 'left', P: [null, null, null, null],
@@ -104,7 +104,7 @@
     if (!raw || typeof raw !== 'object') return base;
 
     const numKeys = ['A', 'B', 'B1', 'B2', 'B2tolM', 'B2tolP', 'B3', 'B4', 'T1', 'T2',
-      'S2off', 'S3off', 'symMargin', 'embW', 'perfW', 'C1', 'D1', 'C2', 'D2', 'F', 'G',
+      'symMargin', 'embW', 'perfW', 'C1', 'D1', 'C2', 'D2', 'F', 'G',
       'pmW', 'pmH', 'pmX', 'pmY', 'topSeal', 'botSeal', 'deadZone',
       'omOpacity2D', 'omOpacity3D', 'omCropL', 'omCropR', 'omCropT', 'omCropB'];
     const boolKeys = ['autoB', 'autoB4', 't1InB3', 'S1', 'S2', 'S3', 'showZones', 'mirror2d',

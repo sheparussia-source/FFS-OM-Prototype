@@ -217,8 +217,6 @@
     $('in-S1').checked = S.S1;
     $('in-S2').checked = S.S2;
     $('in-S3').checked = S.S3;
-    $('in-S2off').value = FFS.formatNum(S.S2off);
-    $('in-S3off').value = FFS.formatNum(S.S3off);
 
     $('in-embOn').checked = S.embOn;
     $('in-embW').value = FFS.formatNum(S.embW);
@@ -290,13 +288,6 @@
     return clamp(signed, min, max);
   }
 
-  function readOffset(id, key) {
-    const raw = $(id).value.trim();
-    if (raw === '') return lastOrTemplate(key, -1e9, 1e9);
-    const v = FFS.parseLocaleNumber(raw);
-    return Number.isFinite(v) ? v : lastOrTemplate(key, -1e9, 1e9);
-  }
-
   function readOptNum(id) {
     const raw = $(id).value.trim();
     if (raw === '') return null;
@@ -330,12 +321,12 @@
     const messages = [...rows.map(row => row.text), ...g.seamErrors];
     warn3d.textContent = messages.join('\n');
     warn3d.style.display = messages.length ? 'block' : 'none';
-    for (const key of ['S1', 'S2', 'S3']) {
+    for (const key of ['S3', 'S2', 'S1']) {
       const x = g['seam' + key];
+      $('seam-' + key).textContent = `${FFS.formatNum(x)} мм`;
       if (!S[key] || (x >= 0 && x <= S.B)) continue;
       const distance = FFS.formatNum(x < 0 ? -x : x - S.B);
-      const action = key === 'S1' ? 'Проверьте размеры полотна.' : `Измените сдвиг ${key}.`;
-      error(`Продольный шов ${key}`, `Шов на ${distance} мм за краем полотна. ${action}`, key === 'S1' ? 'B' : key + 'off');
+      error(`Продольный шов ${key}`, `Центр на ${distance} мм за краем полотна. Проверьте размеры развёртки.`, 'B');
     }
 
     const tl = FFS.evalPolytexTooling(S);
@@ -437,8 +428,6 @@
       S.S1 = $('in-S1').checked;
       S.S2 = $('in-S2').checked;
       S.S3 = $('in-S3').checked;
-      S.S2off = readOffset('in-S2off', 'S2off');
-      S.S3off = readOffset('in-S3off', 'S3off');
 
       S.embOn = $('in-embOn').checked;
       S.embW = readNum('in-embW', 'embW', 5, 200);
@@ -598,6 +587,7 @@
   bindInputs();
   initSplitter();
   FFS.initOrders();
+  $('seam-pitch-note').textContent = `От T1: S3 → S2 → S1. Шаг между центрами ${FFS.LONGITUDINAL_SEAM_PITCH} мм. Галочки включают шов в проверку и на чертеже.`;
   FFS.loadDefaultTemplate();
   FFS.presetsReady.then(FFS.renderPresetSelect);
   FFS.updateFoldUI();

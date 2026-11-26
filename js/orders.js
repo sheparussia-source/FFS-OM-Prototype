@@ -166,7 +166,8 @@
 
   function printOperations(s, g) {
     const items = [];
-    for (const key of ['S1', 'S2', 'S3']) if (s[key]) items.push([`Продольный шов ${key}`, `X = ${mm(g['seam' + key])}`]);
+    for (const key of ['S3', 'S2', 'S1']) if (s[key]) items.push([`Продольный шов ${key}`, `X = ${mm(g['seam' + key])}`]);
+    if (s.S1 || s.S2 || s.S3) items.push(['Шаг сварочных планок', `${mm(FFS.LONGITUDINAL_SEAM_PITCH)} между центрами`]);
     if (g.channel) items.push(['Канал S1–S3', mm(g.channel.width)]);
     if (s.transOn) items.push(['Поперечные швы', `Верх ${mm(s.topSeal)} · низ ${mm(s.botSeal)} · мёртвая зона ${mm(s.deadZone)}`]);
     for (const [enabled, strips, width, align, label, prefix] of [

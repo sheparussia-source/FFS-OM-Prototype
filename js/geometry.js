@@ -28,6 +28,8 @@
     return st;
   };
 
+  FFS.LONGITUDINAL_SEAM_PITCH = 35;
+
   FFS.getGeom = function (S) {
     const st = S || FFS.state;
     const s1L = st.T1;
@@ -43,15 +45,15 @@
     const halfPerim = st.B1 + st.B2;
     const backOverlap = b3Net + st.B4 - st.B1;
     const seamS1 = s1L + 2 * st.B1 + 2 * st.B2;
-    // 0 всегда край B4 (s8), как в подписи поля. Пустое поле сюда не приходит.
-    const seamS3 = st.S3off === 0 ? s8 : (seamS1 + st.S3off);
-    const seamS2 = seamS1 + st.S2off;
+    // T1 is the origin. The welding bars are fixed at equal center-to-center pitch.
+    const seamS2 = seamS1 - FFS.LONGITUDINAL_SEAM_PITCH;
+    const seamS3 = seamS2 - FFS.LONGITUDINAL_SEAM_PITCH;
     const seamErrors = [];
     for (const [name, x] of [['S1', seamS1], ['S2', seamS2], ['S3', seamS3]]) {
       if (st[name] && (x < 0 || x > st.B)) seamErrors.push(`${name} = ${FFS.formatNum(x)} мм за пределами полотна 0…${FFS.formatNum(st.B)} мм`);
     }
-    const channel = st.S1 && st.S3 && Math.min(seamS1, seamS3) >= 0 && Math.max(seamS1, seamS3) <= st.B
-      ? { left: Math.min(seamS1, seamS3), right: Math.max(seamS1, seamS3), width: Math.abs(seamS3 - seamS1) }
+    const channel = st.S1 && st.S3 && seamS3 >= 0 && seamS1 <= st.B
+      ? { left: seamS3, right: seamS1, width: 2 * FFS.LONGITUDINAL_SEAM_PITCH }
       : null;
     return { channel, seamErrors, sumB, s1L, b3Net, b4Eff, s2, s4, s5, s7, s8, xCenter, halfPerim, backOverlap, seamS1, seamS2, seamS3 };
   };
