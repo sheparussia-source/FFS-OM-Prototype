@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Интерактивный 2D CAD-конструктор и 3D-симулятор формирования FFS-мешка с боковыми фальцами (ТК / РЛ / POLYTEX)." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='24' fill='white'%3EFFS%3C/text%3E%3C/svg%3E" />
+<title>CAD-конструктор и 3D-симулятор FFS-мешка (ТК / РЛ)</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge">FFS</div>
+    <div>
+      <div class="brand-title">CAD-конструктор и 3D-симулятор FFS-мешка</div>
+      <div class="brand-sub">Техкарта (ТК) / Рабочий лист (РЛ) • POLYTEX</div>
+    </div>
+  </div>
+
+  <div class="order-header" aria-label="Текущий заказ">
+    <strong id="order-name">Новый расчёт</strong>
+    <span id="order-status" role="status">Черновик</span>
+  </div>
+  <div class="hdr-group order-actions">
+    <button class="btn btn-primary" id="btn-save-preset" onclick="FFS.openSavePresetModal()">Сохранить заказ</button>
+    <button class="btn" id="btn-save-copy" onclick="FFS.openSavePresetModal(true)" disabled>Сохранить как новый заказ</button>
+    <button class="btn" id="btn-print" onclick="FFS.printOrder()">Печать / PDF</button>
+  </div>
+
+  <div class="hdr-group">
+    <span class="hdr-label">Вид:</span>
+    <button class="btn" id="vm-split" onclick="FFS.setViewMode('split')">2D + 3D</button>
+    <button class="btn active" id="vm-2d" onclick="FFS.setViewMode('2d')">Только 2D</button>
+    <button class="btn" id="vm-3d" onclick="FFS.setViewMode('3d')">Только 3D</button>
+  </div>
+
+</header>
+
+<nav class="order-toolbar" aria-label="Действия с заказом">
+  <button class="btn" id="btn-new-order">Новый расчёт</button>
+  <div class="open-order">
+    <label for="preset-select">Открыть заказ</label>
+    <select id="preset-select" class="hdr-select"></select>
+  </div>
+  <button class="btn btn-soft" id="btn-example">Открыть пример</button>
+  <details class="preset-menu">
+    <summary class="btn">Пресеты JSON</summary>
+    <div>
+      <button class="btn" onclick="FFS.exportPresetsJSON()">Скачать пресеты JSON</button>
+      <button class="btn" onclick="FFS.triggerImportPresets()">Загрузить пресеты JSON</button>
+      <button class="btn" id="btn-del-preset" onclick="FFS.deleteSelectedPreset()" disabled>Удалить сохранённый заказ</button>
+    </div>
+  </details>
+  <input type="file" id="in-import-presets" accept=".json,application/json" class="hidden-file" />
+  <button class="btn btn-soft" id="btn-order-check">Проверка заказа</button>
+</nav>
+
+<div class="main">
+  <!-- LEFT SIDEBAR -->
+  <aside>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-btn-geo" onclick="FFS.switchTab('geo', this)">Размеры</button>
+      <button class="tab-btn" id="tab-btn-proc" onclick="FFS.switchTab('proc', this)">Швы и обработка</button>
+      <button class="tab-btn" id="tab-btn-om" onclick="FFS.switchTab('om', this)">Макет ОМ</button>
+      <button class="tab-btn" id="tab-btn-check" onclick="FFS.switchTab('check', this)">Проверка</button>
+    </div>
+
+    <!-- TAB 1: GEOMETRY -->
+    <div class="tab-body active" id="tab-geo">
+      <div id="example-note" class="order-note" hidden>Учебный заказ. В ТК заданы A = 700, B = 880, B1 = 300 и два фальца B2 по 120 мм. B4 рассчитывается автоматически. Для тренировки включите S3 и задайте сдвиг +120 мм, затем откройте «Проверка».</div>
+      <div class="card">
+        <div class="card-hdr"><span>Габариты полотна и рукава</span><span class="card-tag">мм</span></div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="in-A">A · Шаг печати</label>
+            <input type="text" inputmode="decimal" id="in-A" min="150" max="2500" step="1" />
+          </div>
+          <div class="field">
+            <div class="field-label-row">
+              <label for="in-B">B · Ширина полотна</label>
+              <label class="auto-chk"><input type="checkbox" id="in-autoB" /> Авто</label>
+            </div>
+            <input type="text" inputmode="decimal" id="in-B" min="200" max="3000" step="1" />
+          </div>
+          <div class="field">
+            <label for="in-B1">B1 · Ширина лица (рукава)</label>
+            <input type="text" inputmode="decimal" id="in-B1" min="80" max="1500" step="1" />
+          </div>
+          <div class="field">
+            <label for="in-B2">B2 · Глубина одного фальца</label>
+            <input type="text" inputmode="decimal" id="in-B2" min="10" max="600" step="1" />
+          </div>
+        </div>
+        <details class="measurement-help">
+          <summary>Допуски B2 и ориентация печати</summary>
+          <div class="grid-2">
+            <div class="field">
+              <label for="in-B2tolM">Допуск B2, минус (мм)</label>
+              <input type="text" inputmode="decimal" id="in-B2tolM" min="-30" max="0" step="1" />
+            </div>
+            <div class="field">
+              <label for="in-B2tolP">Допуск B2, плюс (мм)</label>
+              <input type="text" inputmode="decimal" id="in-B2tolP" min="0" max="30" step="1" />
+            </div>
+          </div>
+          <div class="field mt-7">
+            <label for="in-scheme">Ориентация печати (лицо)</label>
+            <select id="in-scheme">
+              <option value="A1">A1 ФФС (Прямая)</option>
+              <option value="A2">A2 ФФС (Перевёрнутая)</option>
+            </select>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <span>Клапаны и сварные кромки</span>
+          <label class="chk-row chk-accent" title="Если включено, размер B3 считается от самого края полотна и включает кромку T1 (как на большинстве ОМ)">
+            <input type="checkbox" id="in-t1InB3" /> T1 входит в B3
+          </label>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label id="lbl-B3" for="in-B3">B3 · Внешний клапан</label>
+            <input type="text" inputmode="decimal" id="in-B3" min="10" max="1200" step="1" />
+          </div>
+          <div class="field">
+            <div class="field-label-row">
+              <label for="in-B4">B4 · Внутренний клапан</label>
+              <label class="auto-chk" title="Авторасчёт остатка ширины полотна B − (T1 + B3чист + 2·B2 + B1 + T2)">
+                <input type="checkbox" id="in-autoB4" checked /> Авто
+              </label>
+            </div>
+            <input type="text" inputmode="decimal" id="in-B4" min="0" max="1200" step="1" />
+          </div>
+          <div class="field">
+            <label for="in-T1">T1 · Наружная кромка</label>
+            <input type="text" inputmode="decimal" id="in-T1" min="0" max="150" step="1" />
+          </div>
+          <div class="field">
+            <label for="in-T2">T2 · Внутренняя кромка</label>
+            <input type="text" inputmode="decimal" id="in-T2" min="0" max="150" step="1" />
+          </div>
+        </div>
+        <details class="measurement-help">
+          <summary>Откуда измерять B3</summary>
+          <div class="measure-caption">Галочка снята · B3 измеряется от границы T1</div>
+          <div class="measure-diagram"><span>T1</span><b>← B3 →</b></div>
+          <div class="measure-caption">Галочка включена · B3 измеряется от края полотна</div>
+          <div class="measure-diagram combined"><span>T1</span><span>внешний клапан</span><b>← B3 →</b></div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><span>Контроль развертки и оснастки</span><span class="card-tag">Расчёт</span></div>
+        <div class="geo-summary" id="geo-summary"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: SEAMS & PROCESSING -->
+    <div class="tab-body" id="tab-proc">
+      <div class="card">
+        <div class="card-hdr"><span>Режим симметрии</span><span class="card-tag">Режим</span></div>
+        <div class="field mb-7">
+          <select id="in-symMode">
+            <option value="face_back">Симметрия (Лицо = Тыл)</option>
+            <option value="off">Без симметрии (только коллизии)</option>
+          </select>
+        </div>
+        <div class="grid-2 mb-6">
+          <div class="field">
+            <label for="in-symMargin">Отступ от фальца (мм)</label>
+            <input type="text" inputmode="decimal" id="in-symMargin" min="0" max="200" step="1" value="15" />
+          </div>
+          <div class="field field-end">
+            <button class="btn btn-soft btn-h26" onclick="FFS.autoFixPerfSymmetry()">Симметрия P1–P4</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-primary" onclick="FFS.autoFixSymmetry('gusset')" title="Выставить E1–E4 симметрично с заданным отступом от фальцев (Лицо = Тыл)">Авто: У фальцев</button>
+          <button class="btn btn-soft" onclick="FFS.autoFixSymmetry('fromE1')" title="Выровнять E1–E4 от текущего E1 по правилу Лицо = Тыл без перекрытия полос">Авто: От E1</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><span>Продольные сварные швы</span><span class="card-tag">центр шва</span></div>
+        <div class="grid-3 mb-6">
+          <label class="chk-row"><input type="checkbox" id="in-S1" checked /> S1</label>
+          <label class="chk-row"><input type="checkbox" id="in-S2" /> S2</label>
+          <label class="chk-row"><input type="checkbox" id="in-S3" /> S3</label>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="in-S2off">Сдвиг S2 от S1</label><input type="text" inputmode="decimal" id="in-S2off" step="1" /></div>
+          <div class="field"><label for="in-S3off">Сдвиг S3 (0 = край B4)</label><input type="text" inputmode="decimal" id="in-S3off" step="1" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <label class="chk-row"><input type="checkbox" id="in-transOn" /> Поперечные швы и мёртвые зоны</label>
+          <span class="card-tag">по A</span>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="in-topSeal">Шов верх (мм)</label><input type="text" inputmode="decimal" id="in-topSeal" min="0" max="150" step="1" /></div>
+          <div class="field"><label for="in-botSeal">Шов низ (мм)</label><input type="text" inputmode="decimal" id="in-botSeal" min="0" max="150" step="1" /></div>
+          <div class="field"><label for="in-deadZone">Мёртв. зона</label><input type="text" inputmode="decimal" id="in-deadZone" min="0" max="100" step="1" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <label class="chk-row"><input type="checkbox" id="in-embOn" /> Тиснение по полотну (E1–E5)</label>
+        </div>
+        <div class="grid-2 mb-6">
+          <div class="field"><label for="in-embW">Ширина ролика (мм)</label><input type="text" inputmode="decimal" id="in-embW" min="5" max="200" /></div>
+          <div class="field">
+            <label for="in-embAlign">Привязка координат</label>
+            <select id="in-embAlign">
+              <option value="left">От начала (край T1)</option>
+              <option value="center">По центру полосы</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="in-E1">E1</label><input type="text" inputmode="decimal" id="in-E1" min="0" placeholder="—" /></div>
+          <div class="field"><label for="in-E2">E2</label><input type="text" inputmode="decimal" id="in-E2" min="0" placeholder="—" /></div>
+          <div class="field"><label for="in-E3">E3</label><input type="text" inputmode="decimal" id="in-E3" min="0" placeholder="—" /></div>
+          <div class="field"><label for="in-E4">E4</label><input type="text" inputmode="decimal" id="in-E4" min="0" placeholder="—" /></div>
+          <div class="field"><label for="in-E5">E5</label><input type="text" inputmode="decimal" id="in-E5" min="0" placeholder="—" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <label class="chk-row"><input type="checkbox" id="in-perfOn" /> Перфорация иглами (P1–P4)</label>
+        </div>
+        <label class="chk-row mb-6"><input type="checkbox" id="in-perfAllowGusset" /> Разрешить перфорацию на фальцах для этого заказа</label>
+        <div class="grid-2 mb-6">
+          <div class="field"><label for="in-perfW">Ширина полосы (мм)</label><input type="text" inputmode="decimal" id="in-perfW" min="5" max="200" /></div>
+          <div class="field">
+            <label for="in-perfAlign">Привязка координат</label>
+            <select id="in-perfAlign">
+              <option value="left">От начала (край T1)</option>
+              <option value="center">По центру полосы</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="in-P1">P1</label><input type="text" inputmode="decimal" id="in-P1" min="0" placeholder="—" /></div>
+          <div class="field"><label for="in-P2">P2</label><input type="text" inputmode="decimal" id="in-P2" min="0" placeholder="—" /></div>
+          <div class="field"><label for="in-P3">P3</label><input type="text" inputmode="decimal" id="in-P3" min="0" placeholder="—" /></div>
+          <div class="field"><label for="in-P4">P4</label><input type="text" inputmode="decimal" id="in-P4" min="0" placeholder="—" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><span>Разрезы и тиснение в клапане</span></div>
+        <div class="mb-8">
+          <label class="chk-row mb-5"><input type="checkbox" id="in-cutExtOn" /> Внешние разрезы (C1 / D1)</label>
+          <div class="grid-3">
+            <div class="field"><label for="in-C1">C1 (X)</label><input type="text" inputmode="decimal" id="in-C1" min="0" /></div>
+            <div class="field"><label for="in-D1">D1 (Y)</label><input type="text" inputmode="decimal" id="in-D1" min="0" /></div>
+            <div class="field"><label for="in-cutExtPat">Схема</label><input type="text" id="in-cutExtPat" /></div>
+          </div>
+        </div>
+        <div class="mb-8">
+          <label class="chk-row mb-5"><input type="checkbox" id="in-cutIntOn" /> Внутренние разрезы (C2 / D2)</label>
+          <div class="grid-3">
+            <div class="field"><label for="in-C2">C2 (X)</label><input type="text" inputmode="decimal" id="in-C2" min="0" /></div>
+            <div class="field"><label for="in-D2">D2 (Y)</label><input type="text" inputmode="decimal" id="in-D2" min="0" /></div>
+            <div class="field"><label for="in-cutIntPat">Схема</label><input type="text" id="in-cutIntPat" /></div>
+          </div>
+        </div>
+        <div>
+          <label class="chk-row mb-5"><input type="checkbox" id="in-fgOn" /> Тиснение в клапане (F / G)</label>
+          <div class="grid-2">
+            <div class="field"><label for="in-F">F (X от края)</label><input type="text" inputmode="decimal" id="in-F" min="0" /></div>
+            <div class="field"><label for="in-G">G (Y сверху)</label><input type="text" inputmode="decimal" id="in-G" min="0" /></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <label class="chk-row"><input type="checkbox" id="in-pmOn" /> Фотометка</label>
+          <input type="color" id="in-pmColor" value="#000000" class="color-in" />
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="in-pmW">Ширина (мм)</label><input type="text" inputmode="decimal" id="in-pmW" min="2" max="150" /></div>
+          <div class="field"><label for="in-pmH">Высота (мм)</label><input type="text" inputmode="decimal" id="in-pmH" min="2" max="150" /></div>
+          <div class="field"><label for="in-pmX">Позиция X</label><input type="text" inputmode="decimal" id="in-pmX" min="0" max="2500" /></div>
+          <div class="field"><label for="in-pmY">Позиция Y</label><input type="text" inputmode="decimal" id="in-pmY" min="0" max="2500" /></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: OM ARTWORK OVERLAY -->
+    <div class="tab-body" id="tab-om">
+      <div class="card">
+        <div class="card-hdr"><span>Загрузка оригинал-макета (ОМ)</span><span class="card-tag">PNG / JPG</span></div>
+        <div class="om-dropzone" id="om-dropzone" onclick="FFS.triggerUploadOM()">
+          <div class="om-drop-title" id="om-file-label">Нажмите или перетащите картинку ОМ</div>
+          <div class="om-drop-sub" id="om-file-meta">PNG, JPG, WebP • Совмещение на 2D и 3D</div>
+        </div>
+        <input type="file" id="in-om-file" accept="image/png,image/jpeg,image/webp" class="hidden-file" />
+        <div class="grid-2" style="margin-top:7px;">
+          <button class="btn btn-primary" id="btn-om-crop" onclick="FFS.openCropModal()" disabled>Выделить рамку B×A</button>
+          <button class="btn" id="btn-om-clear" onclick="FFS.clearArtwork()" disabled>Убрать макет</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><span>Отображение на 2D и 3D</span><span class="card-tag">Слои</span></div>
+        <div class="grid-2 mb-7">
+          <label class="chk-row"><input type="checkbox" id="in-omShow2D" checked /> Показать на 2D</label>
+          <label class="chk-row"><input type="checkbox" id="in-omShow3D" checked /> Натянуть на 3D</label>
+        </div>
+        <label class="chk-row mb-8" title="Скрыть дежурную надпись «ЛИЦО» и фоновые заливки зон на 3D-мешке при наложенном ОМ">
+          <input type="checkbox" id="in-omHideLabels3D" checked /> Скрыть фон/«ЛИЦО» на 3D
+        </label>
+        <div class="field mb-7">
+          <label><span>Прозрачность ОМ на 2D</span><span id="lbl-omOp2D" class="mono-val">55%</span></label>
+          <input type="range" id="in-omOpacity2D" min="0" max="100" step="1" value="55" />
+        </div>
+        <div class="field">
+          <label><span>Прозрачность ОМ на 3D</span><span id="lbl-omOp3D" class="mono-val">100%</span></label>
+          <input type="range" id="in-omOpacity3D" min="0" max="100" step="1" value="100" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><span>Ориентация и подгонка краёв</span><span class="card-tag">Обрезка %</span></div>
+        <div class="grid-2 mb-7">
+          <label class="chk-row" title="Включите, если на загруженной картинке ОМ кромка T1 находится справа (например, макеты под R2)">
+            <input type="checkbox" id="in-omFlipX" /> ОМ зеркальный (T1 справа)
+          </label>
+          <label class="chk-row" title="Повернуть картинку ОМ на 180°">
+            <input type="checkbox" id="in-omRot180" /> Повернуть 180°
+          </label>
+        </div>
+        <div class="grid-2 mb-7">
+          <div class="field"><label for="in-omCropL">Обрезка лево (%)</label><input type="text" inputmode="decimal" id="in-omCropL" min="0" max="92" step="0.1" /></div>
+          <div class="field"><label for="in-omCropR">Обрезка право (%)</label><input type="text" inputmode="decimal" id="in-omCropR" min="0" max="92" step="0.1" /></div>
+          <div class="field"><label for="in-omCropT">Обрезка верх (%)</label><input type="text" inputmode="decimal" id="in-omCropT" min="0" max="92" step="0.1" /></div>
+          <div class="field"><label for="in-omCropB">Обрезка низ (%)</label><input type="text" inputmode="decimal" id="in-omCropB" min="0" max="92" step="0.1" /></div>
+        </div>
+        <div class="geo-summary mb-6" id="om-ratio-info">Загрузите изображение ОМ для контроля пропорций B/A.</div>
+        <button class="btn btn-soft" style="width:100%;" onclick="FFS.resetArtworkCrop()">Сбросить обрезку (0%)</button>
+      </div>
+    </div>
+    <div class="tab-body" id="tab-check">
+      <div class="card">
+        <div class="card-hdr"><span>Проверка заказа</span></div>
+        <div id="order-check-summary" class="pill" role="status"></div>
+        <div id="sym-list" class="sym-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- WORKSPACE 50 / 50 -->
+  <section class="workspace mode-2d" id="workspace">
+    <!-- 2D PANE -->
+    <div class="pane" id="pane-2d">
+      <div class="pane-bar">
+        <div class="pane-title-wrap">
+          <span class="nowrap">2D Чертёж (ТК / РЛ)</span>
+          <span class="pane-hint">Клик по размеру/E/P = ввод • Перетаскивание мышью • Колесо = зум</span>
+        </div>
+        <div class="pane-actions">
+          <button class="btn btn-soft btn-xs" id="btn-quick-om" onclick="FFS.triggerUploadOM()" title="Загрузить картинку оригинал-макета (PNG/JPG) на 2D и 3D">+ Макет ОМ</button>
+          <label class="chk-row chk-sm" title="Отобразить чертёж зеркально: кромка T1 справа (для макетов под намотку R2)">
+            <input type="checkbox" id="in-mirror2d" /> Зеркало (T1 справа)
+          </label>
+          <label class="chk-row chk-sm"><input type="checkbox" id="in-zones" checked /> Зоны</label>
+          <button class="btn btn-xs" onclick="FFS.reset2DView()">Сброс</button>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="wrap-2d">
+        <canvas id="canvas2d"></canvas>
+        <input type="text" inputmode="decimal" id="inline-edit" step="1" />
+        <div id="drag-tip"></div>
+      </div>
+    </div>
+
+    <!-- DRAGGABLE SPLITTER -->
+    <div id="splitter" title="Потяните, чтобы изменить ширину 2D и 3D"></div>
+
+    <!-- 3D PANE -->
+    <div class="pane" id="pane-3d">
+      <div class="pane-bar">
+        <div>3D Кинематический рукав FFS</div>
+        <label class="chk-row chk-light">
+          <input type="checkbox" id="in-xray" /> Рентген
+        </label>
+      </div>
+      <div class="canvas-wrap" id="wrap-3d">
+        <div id="three-mount"></div>
+        <div id="warn-3d"></div>
+        <div id="warn-profile" hidden>В этом положении слои пересекаются. Точка отмечена на сечении X–Z.</div>
+        <div class="cam-bar">
+          <button class="cam-btn" onclick="FFS.setCameraPreset('iso')">Изометрия</button>
+          <button class="cam-btn" onclick="FFS.setCameraPreset('front')">Лицо</button>
+          <button class="cam-btn" onclick="FFS.setCameraPreset('back')">Шов (тыл)</button>
+          <button class="cam-btn" onclick="FFS.setCameraPreset('top')">Торец сверху</button>
+        </div>
+        <div class="xz-box">
+          <div class="xz-hdr"><span>Сечение рукава (X-Z)</span><span id="xz-pct" class="accent-light">65%</span></div>
+          <canvas id="canvas-xz" width="182" height="76"></canvas>
+        </div>
+      </div>
+      <div class="fold-bar">
+        <div class="fold-top">
+          <span>Сворачивание рукава FFS:</span>
+          <span class="fold-val" id="fold-label">65%</span>
+        </div>
+        <div class="fold-ctrl">
+          <button class="btn btn-primary btn-play" id="btn-play" onclick="FFS.togglePlay()">▶</button>
+          <input type="range" id="in-fold" min="0" max="100" step="0.5" value="65" />
+        </div>
+        <div class="fold-presets">
+          <button class="cam-btn" onclick="FFS.animateFoldTo(0)">0% Полотно</button>
+          <button class="cam-btn" onclick="FFS.animateFoldTo(50)">50% 3D Рукав</button>
+          <button class="cam-btn" onclick="FFS.animateFoldTo(100)">100% Сложенный FFS</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+
+<!-- SAVE PRESET MODAL -->
+<div class="modal-backdrop" id="preset-modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="preset-modal-title">
+    <div class="modal-hdr">
+      <span id="preset-modal-title">Сохранить заказ</span>
+      <button class="modal-close" onclick="FFS.closeSavePresetModal()" title="Закрыть">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="preset-name-input">Название заказа (ТК / РЛ)</label>
+        <input type="text" id="preset-name-input" maxlength="80" placeholder="Например: Заказ №1 — 880×700" />
+      </div>
+      <div class="modal-hint" id="preset-save-hint">Пресет сохранится локально в браузере (можно выгрузить в JSON).</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="FFS.closeSavePresetModal()">Отмена</button>
+      <button class="btn btn-primary" id="btn-confirm-save" onclick="FFS.confirmSavePreset()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- INTERACTIVE OM CROP MODAL -->
+<div class="modal-backdrop" id="crop-modal" aria-hidden="true">
+  <div class="modal-card modal-crop" role="dialog" aria-modal="true" aria-labelledby="crop-modal-title">
+    <div class="modal-hdr">
+      <span id="crop-modal-title">Выделение рамки полотна (B × A) на макете ОМ</span>
+      <button class="modal-close" onclick="FFS.closeCropModal()" title="Закрыть">✕</button>
+    </div>
+    <div class="crop-stage-wrap">
+      <canvas id="crop-canvas"></canvas>
+    </div>
+    <div class="crop-bar">
+      <div class="crop-stats" id="crop-stats">Потяните за границы или углы синей рамки, чтобы совместить с границами полотна B × A.</div>
+      <div class="crop-btns">
+        <button class="btn" onclick="FFS.resetCropDraft()">Весь файл (0%)</button>
+        <button class="btn" onclick="FFS.closeCropModal()">Отмена</button>
+        <button class="btn btn-primary" onclick="FFS.applyCropModal()">Применить рамку</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<article id="print-sheet" aria-label="Лист расчёта"></article>
+
+<!-- TOAST NOTIFICATION -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- Classic script tags: works BOTH locally (file://) and on GitHub Pages -->
+<script src="js/presets.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/artwork.js"></script>
+<script src="js/canvas2d.js"></script>
+<script src="js/scene3d.js"></script>
+<script src="js/three-loader.js"></script>
+<script src="js/orders.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
